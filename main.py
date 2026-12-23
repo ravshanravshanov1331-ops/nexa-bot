@@ -1,7 +1,18 @@
 import os
+import threading
+from flask import Flask
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 import yt_dlp
+
+app = Flask(__name__)
+@app.route('/')
+def home():
+    return "NexaBot ishlayapti!"
+
+def run_web():
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 bot = telebot.TeleBot(BOT_TOKEN)
@@ -77,5 +88,7 @@ def search_music(message):
     except:
         bot.edit_message_text("❌ Musiqa topilmadi. Nomini aniqroq yozing.", message.chat.id, msg.message_id)
 
-print("Bot ishga tushdi...")
-bot.infinity_polling()
+if __name__ == "__main__":
+    threading.Thread(target=run_web).start()
+    print("Bot ishga tushdi...")
+    bot.infinity_polling()
