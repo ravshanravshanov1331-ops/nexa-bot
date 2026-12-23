@@ -6,6 +6,7 @@ from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 import yt_dlp
 
 app = Flask(__name__)
+
 @app.route('/')
 def home():
     return "NexaBot ishlayapti!"
@@ -21,20 +22,28 @@ user_links = {}
 @bot.message_handler(commands=['start', 'yordam'])
 def start(message):
     text = (
-        "Assalomu alaykum! 👋\n\n"
+        "Assalomu alaykum!\n\n"
         "Men NexaBotman:\n"
-        "📥 Video yuklash — 【entity-Instagram¦canonical_name=Instagram】, TikTok, YouTube linkini yuboring\n"
-        "🎵 MP3 ajratish — video tagidagi tugmani bosing\n"
-        "🔍 Musiqa topish — qo'shiq nomini yozing"
+        "1. Video yuklash - video linkini yuboring\n"
+        "2. MP3 ajratish - video tagidagi tugmani bosing\n"
+        "3. Musiqa topish - qoshiq nomini yozing"
     )
     bot.reply_to(message, text)
 
 def download_media(url, audio_only=False):
     os.makedirs("downloads", exist_ok=True)
-    ydl_opts = {'outtmpl': 'downloads/%(id)s.%(ext)s', 'quiet': True, 'noplaylist': True}
+    ydl_opts = {
+        'outtmpl': 'downloads/%(id)s.%(ext)s',
+        'quiet': True,
+        'noplaylist': True
+    }
     if audio_only:
         ydl_opts['format'] = 'bestaudio/best'
-        ydl_opts['postprocessors'] = [{'key': 'FFmpegExtractAudio', 'preferredcodec': 'mp3', 'preferredquality': '192'}]
+        ydl_opts['postprocessors'] = [{
+            'key': 'FFmpegExtractAudio',
+            'preferredcodec': 'mp3',
+            'preferredquality': '192'
+        }]
     else:
         ydl_opts['format'] = 'best[ext=mp4]/best'
     with yt_dlp.YoutubeDL(ydl_opts) as ydl:
@@ -48,17 +57,17 @@ def download_media(url, audio_only=False):
 def handle_link(message):
     url = message.text.strip()
     user_links[message.chat.id] = url
-    msg = bot.reply_to(message, "⏳ Video yuklanmoqda, kuting...")
+    msg = bot.reply_to(message, "Video yuklanmoqda, kuting...")
     try:
         filename, title = download_media(url, audio_only=False)
         markup = InlineKeyboardMarkup()
-        markup.add(InlineKeyboardButton("🎵 MP3 qilib ber", callback_data="mp3"))
+        markup.add(InlineKeyboardButton("MP3 qilib ber", callback_data="mp3"))
         with open(filename, 'rb') as video:
-            bot.send_video(message.chat.id, video, caption=f"✅ {title}", reply_markup=markup)
+            bot.send_video(message.chat.id, video, caption=title, reply_markup=markup)
         os.remove(filename)
         bot.delete_message(message.chat.id, msg.message_id)
-    except:
-        bot.edit_message_text("❌ Yuklab bo'lmadi. Linkni tekshirib qayta yuboring.", message.chat.id, msg.message_id)
+    except Exception:
+        bot.edit_message_text("Yuklab bolmadi. Linkni tekshirib qayta yuboring.", message.chat.id, msg.message_id)
 
 @bot.callback_query_handler(func=lambda call: call.data == "mp3")
 def handle_mp3(call):
@@ -72,21 +81,21 @@ def handle_mp3(call):
         with open(filename, 'rb') as audio:
             bot.send_audio(call.message.chat.id, audio, title=title)
         os.remove(filename)
-    except:
-        bot.send_message(call.message.chat.id, "❌ MP3 qilib bo'lmadi.")
+    except Exception:
+        bot.send_message(call.message.chat.id, "MP3 qilib bolmadi.")
 
 @bot.message_handler(func=lambda m: m.text and not m.text.startswith('/'))
 def search_music(message):
     query = message.text.strip()
-    msg = bot.reply_to(message, f"🔍 '{query}' qidirilmoqda...")
+    msg = bot.reply_to(message, "Qidirilmoqda: " + query)
     try:
-        filename, title = download_media(f"ytsearch1:{query}", audio_only=True)
+        filename, title = download_media("ytsearch1:" + query, audio_only=True)
         with open(filename, 'rb') as audio:
-            bot.send_audio(message.chat.id, audio, title=title, caption=f"🎵 {title}")
+            bot.send_audio(message.chat.id, audio, title=title, caption=title)
         os.remove(filename)
         bot.delete_message(message.chat.id, msg.message_id)
-    except:
-        bot.edit_message_text("❌ Musiqa topilmadi. Nomini aniqroq yozing.", message.chat.id, msg.message_id)
+    except Exception:
+        bot.edit_message_text("Musiqa topilmadi. Nomini aniqroq yozing.", message.chat.id, msg.message_id)
 
 if __name__ == "__main__":
     threading.Thread(target=run_web).start()
